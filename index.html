@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PlayStation 6 Beta</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+body{background:#05070d;color:#fff;font-family:-apple-system,BlinkMacSystemFont,Roboto,sans-serif;overflow:hidden;width:100vw;height:100vh}
+@media(orientation:portrait){
+  #app{transform:rotate(90deg);transform-origin:left top;width:100vh;height:100vw;position:absolute;top:0;left:100%}
+}
+@media(orientation:landscape){#app{width:100vw;height:100vh;position:relative}}
+#app{background:radial-gradient(circle at 20% 20%,#111e38,#05070d 75%);display:flex;flex-direction:column;overflow:hidden}
+.boot{position:absolute;inset:0;background:#02040a;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s}
+.boot h1{font-size:44px;letter-spacing:6px;background:linear-gradient(90deg,#00d2ff,#fff,#0066ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.bar{width:240px;height:4px;background:#1a2234;border-radius:4px;margin-top:16px;overflow:hidden}
+.bar div{height:100%;width:0;background:#00d2ff;animation:load 1.5s forwards}
+@keyframes load{to{width:100%}}
+.skip-btn{margin-top:18px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;padding:6px 16px;border-radius:16px;font-size:12px}
+header{height:46px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;background:rgba(10,15,28,.9);border-bottom:1px solid rgba(255,255,255,.08);z-index:10}
+nav{display:flex;gap:5px;overflow-x:auto}
+nav button{background:none;border:none;color:#8fa3bf;padding:6px 10px;border-radius:14px;font-size:11px;font-weight:700;white-space:nowrap}
+nav button.active{background:#0070f3;color:#fff}
+.bal{background:rgba(0,210,255,.12);border:1px solid rgba(0,210,255,.35);padding:4px 10px;border-radius:14px;font-weight:800;font-size:12px;color:#00e5ff}
+main{flex:1;padding:10px 16px;overflow-y:auto;position:relative}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.fav{position:absolute;top:8px;right:8px;background:none;border:none;font-size:16px}
+.tag{font-size:9px;padding:2px 6px;border-radius:6px;background:#0070f3;width:fit-content;margin-bottom:4px;font-weight:700}
+.tag.plus{background:#f5a623;color:#000}
+.tag.beta{background:#e040fb;color:#fff}
+.btn{margin-top:8px;width:100%;padding:7px;border:none;border-radius:8px;font-weight:800;font-size:11px}
+.btn-play{background:#00e676;color:#000}
+.btn-buy{background:#0070f3;color:#fff}
+.btn-lock{background:#2a2f3d;color:#889}
+#splash{position:absolute;inset:0;z-index:500;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,#162647,#04060c)}
+#gameScreen{position:absolute;inset:0;z-index:600;display:none;background:#05070d}
+#gameCanvas{width:100%;height:100%;display:block}
+.hud{position:absolute;top:10px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;z-index:10}
+.hud-box{background:rgba(0,0,0,.65);padding:6px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);font-size:12px;font-weight:700}
+.exit-game{pointer-events:auto;background:#ff3b30;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-weight:800}
+.ctrl-left{position:absolute;bottom:20px;left:22px;z-index:20}
+.joy-zone{width:104px;height:104px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);position:relative;touch-action:none}
+.joy-stick{position:absolute;top:31px;left:31px;width:38px;height:38px;border-radius:50%;background:#00e5ff;box-shadow:0 0 14px #00e5ff;pointer-events:none}
+.dpad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(3,42px);gap:4px}
+.dpad button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:10px;font-size:16px;font-weight:800}
+.dpad button:active{background:#00e5ff;color:#000}
+.lr-pad{display:flex;gap:12px}
+.lr-pad button{width:56px;height:56px;border-radius:14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:20px;font-weight:800}
+.lr-pad button:active{background:#00e5ff;color:#000}
+.act-btns{position:absolute;bottom:22px;right:22px;display:flex;gap:10px;z-index:20}
+.act-btn{width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(0,112,243,.65);color:#fff;font-weight:800;font-size:11px}
+.act-btn:active{transform:scale(.92);background:#00e5ff;color:#000}
+#winModal{position:absolute;inset:0;background:rgba(2,5,12,.88);z-index:700;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.panel{max-width:440px;margin:8px auto;background:rgba(255,255,255,.06);padding:16px;border-radius:14px}
+input{width:100%;padding:10px;border-radius:8px;border:1px solid #334;background:#0d1322;color:#fff;margin:8px 0}
+.opt-btn{width:100%;text-align:left;padding:10px 12px;margin-top:8px;border-radius:10px;border:1px solid #334;background:#101728;color:#fff;font-size:12px;font-weight:700}
+.opt-btn.sel{border-color:#00e5ff;background:rgba(0,229,255,.15)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="boot" id="boot">
+    <h1>PS6 BETA</h1>
+    <div style="color:#7f9cf5;font-size:12px;margin-top:4px">PlayStation 6 • System Software Beta</div>
+    <div class="bar"><div></div></div>
+    <button class="skip-btn" onclick="hideBoot()">Пропустить ▶</button>
+  </div>
+
+  <header>
+    <nav id="tabs">
+      <button class="active" data-tab="home">🎮 Главная</button>
+      <button data-tab="store">🛒 Магазин (460)</button>
+      <button data-tab="fav">⭐ Любимые</button>
+      <button data-tab="plus">➕ PS Plus+</button>
+      <button data-tab="tasks">🎯 Задания</button>
+      <button data-tab="codes">🔑 Коды</button>
+      <button data-tab="settings">⚙️ Настройки</button>
+      <button data-tab="off">⏻ Выход</button>
+    </nav>
+    <div class="bal" id="balBox">$20,000</div>
+  </header>
+
+  <main id="view"></main>
+
+  <div id="splash">
+    <div id="spIcon" style="font-size:60px">🚗</div>
+    <h2 id="spTitle" style="font-size:26px;margin:10px 0">GTA V</h2>
+    <div id="spGoal" style="color:#00e5ff;font-size:13px">Цель: Оторвись от 5 патрулей полиции</div>
+    <div class="bar"><div></div></div>
+  </div>
+
+  <div id="gameScreen">
+    <div class="hud">
+      <div class="hud-box" id="hudGoal">Цель: 0 / 5</div>
+      <div class="hud-box" id="hudTitle">GTA V</div>
+      <button class="exit-game" onclick="stopGame()">✕ Выйти</button>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+    <div class="ctrl-left" id="ctrlLeft"></div>
+    <div class="act-btns">
+      <button class="act-btn" id="btnA">НИТРО</button>
+      <button class="act-btn" id="btnB" style="background:rgba(255,59,48,.7)">ТАРАН</button>
+    </div>
+    <div id="winModal">
+      <div style="font-size:54px">🏆</div>
+      <h2 style="font-size:26px;margin:8px 0;color:#00e676">МИССИЯ ПРОЙДЕНА!</h2>
+      <div id="winReward" style="font-size:15px;color:#fff;margin-bottom:16px">Награда: +$5,000</div>
+      <button class="btn btn-play" style="width:180px;padding:10px" onclick="stopGame()">В меню PS6</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = JSON.parse(localStorage.getItem('ps6_v18') || 'null') || {
+  money: 20000, owned: [0, 1, 2], fav: [], plus: false, beta: false, tgDone: false, ctrl: 'joy'
+};
+function save(){ localStorage.setItem('ps6_v18', JSON.stringify(state)); updateBal(); }
+function updateBal(){ document.getElementById('balBox').innerText = '$' + state.money.toLocaleString('en-US'); }
+function hideBoot(){ const b = document.getElementById('boot'); if(b){ b.style.opacity='0'; setTimeout(()=>b.remove(), 400); } }
+setTimeout(hideBoot, 1600);
+
+const baseGames = [
+  {id:0, name:'GTA V', price:0, mode:'gta', icon:'🚗', tier:'std', goal:'Оторвись или протарань 5 машин полиции'},
+  {id:1, name:'Minecraft 3D', price:0, mode:'mc', icon:'⛏️', tier:'std', goal:'Прыгай и выкопай 5 алмазных блоков'},
+  {id:2, name:'Roblox 3D Obby', price:0, mode:'obby', icon:'🧱', tier:'std', goal:'Допрыгай по 5 платформам до портала'},
+  {id:3, name:'GTA VI', price:20000, mode:'gta', icon:'🌴', tier:'std', goal:'Ночная погоня: уйди от 5 патрулей копов'},
+  {id:4, name:'Spider-Man 3', price:15000, mode:'spider', icon:'🕷️', tier:'std', goal:'Летай на паутине и сбей 5 дронов'},
+  {id:5, name:'CS2 3D Arena', price:12000, mode:'fps', icon:'🔫', tier:'std', goal:'Уничтожь 5 вражеских ботов на арене'},
+  {id:6, name:'Cyberpunk 2077', price:35000, mode:'fps', icon:'🦾', tier:'std', goal:'Зачисти 5 киборгов в Нео-Сити'},
+  {id:7, name:'FC 27 Penalty 3D', price:25000, mode:'football', icon:'⚽', tier:'std', goal:'Забей 5 голов в 3D-ворота'},
+  {id:8, name:'Starfield 3D', price:45000, mode:'space', icon:'🚀', tier:'std', goal:'Разбей 5 астероидов в космосе'},
+  {id:9, name:'Terraria 2D', price:8000, mode:'2d_run', icon:'🌳', tier:'std', goal:'2D-режим: перепрыгни 5 препятствий'}
+];
+const modesList = ['gta','mc','obby','spider','fps','football','space','2d_run'];
+const games = [...baseGames];
+for(let i=10; i<460; i++){
+  let tier = i < 230 ? 'std' : (i < 345 ? 'plus' : 'beta');
+  let price = i === 229 ? 1000000000 : (tier === 'std' ? Math.min(950000, 3000 + i * 3800) : 0);
+  let m = modesList[i % modesList.length];
+  let title = i === 229 ? 'PS6 GOD EDITION (FINAL)' : (tier === 'plus' ? `PS+ Exclusive #${i-229}` : (tier === 'beta' ? `PS+ Beta Ultra #${i-344}` : `3D Hit Game #${i+1}`));
+  games.push({
+    id: i, name: title, price, mode: m, tier,
+    icon: ['🕹️','🔥','⚡','🛸','🏎️','⚔️','🏆','💎'][i%8],
+    goal: m==='gta'?'Оторвись от 5 патрулей полиции':m==='mc'?'Добудь 5 алмазов киркой':m==='obby'?'Допрыгай по 5 платформам':m==='spider'?'Сбей 5 дронов на паутине':'Победи 5 целей на уровне'
+  });
+}
+
+let currentTab = 'home', searchQ = '';
+updateBal();
+
+document.querySelectorAll('#tabs button').forEach(b=>{
+  b.onclick = ()=>{
+    document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); currentTab = b.dataset.tab; render();
+  };
+});
+
+function canPlay(g){
+  if(g.id === 3) return state.owned.includes(3) && (state.plus || state.beta);
+  if(g.tier === 'plus') return state.plus || state.beta;
+  if(g.tier === 'beta') return state.beta;
+  if(state.beta && g.price <= 100000 && g.id !== 3) return true;
+  return state.owned.includes(g.id);
+}
+
+function toggleFav(id){
+  if(state.fav.includes(id)) state.fav = state.fav.filter(x=>x!==id);
+  else state.fav.push(id);
+  save(); render();
+}
+
+function buyGame(id){
+  const g = games[id];
+  if(state.money >= g.price){ state.money -= g.price; state.owned.push(id); save(); render(); }
+  else alert('Недостаточно денег! Введи код DOLAR во вкладке Коды или выполни задание.');
+}
+
+function render(){
+  const v = document.getElementById('view');
+  if(currentTab === 'home' || currentTab === 'store' || currentTab === 'fav'){
+    let list = games.filter(g=>{
+      if(currentTab === 'home') return canPlay(g) || g.id === 3;
+      if(currentTab === 'fav') return state.fav.includes(g.id);
+      return g.name.toLowerCase().includes(searchQ.toLowerCase());
+    }).slice(0, 80);
+
+    let topHtml = currentTab === 'store' ? `<input placeholder="Поиск среди 460 игр..." value="${searchQ}" oninput="searchQ=this.value;render()">` : '';
+    v.innerHTML = topHtml + `<div class="grid">${list.map(g=>{
+      let playable = canPlay(g);
+      let badge = g.tier==='plus'?'<div class="tag plus">PS PLUS+</div>':(g.tier==='beta'?'<div class="tag beta">PS PLUS+ BETA</div>':'<div class="tag">PS6 3D</div>');
+      let btn = '';
+      if(g.id===3 && state.owned.includes(3) && !state.plus && !state.beta) btn = `<button class="btn btn-lock" onclick="alert('Нужна подписка PS Plus+ за $100,000!')">🔒 Нужен PS Plus+</button>`;
+      else if(playable) btn = `<button class="btn btn-play" onclick="launchGame(${g.id})">▶ ИГРАТЬ</button>`;
+      else if(g.price > 0) btn = `<button class="btn btn-buy" onclick="buyGame(${g.id})">Купить $${g.price.toLocaleString()}</button>`;
+      else btn = `<button class="btn btn-lock">🔒 По подписке</button>`;
+
+      return `<div class="card">
+        <button class="fav" onclick="toggleFav(${g.id})">${state.fav.includes(g.id)?'⭐':'☆'}</button>
+        ${badge}
+        <div style="font-size:26px;margin:4px 0">${g.icon}</div>
+        <div style="font-weight:800;font-size:13px">${g.name}</div>
+        <div style="font-size:10px;color:#9ab;margin-top:2px">${g.goal}</div>
+        ${btn}
+      </div>`;
+    }).join('')}</div>`;
+  } else if(currentTab === 'plus'){
+    v.innerHTML = `<div class="panel">
+      <h3>➕ Подписки Sony PlayStation 6</h3>
+      <p style="font-size:12px;color:#9ab;margin:8px 0"><b>PS Plus+ ($100,000):</b> открывает доступ к GTA VI + 115 эксклюзивных игр.</p>
+      <button class="btn btn-buy" onclick="if(state.money>=100000){state.money-=100000;state.plus=true;save();render();}else alert('Мало денег')">${state.plus?'✅ Активно':'Купить PS Plus+ ($100,000)'}</button>
+      <hr style="border-color:#223;margin:14px 0">
+      <p style="font-size:12px;color:#9ab;margin:8px 0"><b>PS Plus+ Beta ($500,000):</b> все игры до $100k бесплатно + все 230 бонусных игр.</p>
+      <button class="btn" style="background:#e040fb;color:#fff" onclick="if(state.money>=500000){state.money-=500000;state.beta=true;state.plus=true;save();render();}else alert('Мало денег')">${state.beta?'✅ Активно':'Купить PS Plus+ Beta ($500,000)'}</button>
+    </div>`;
+  } else if(currentTab === 'tasks'){
+    v.innerHTML = `<div class="panel">
+      <h3>🎯 Задания</h3>
+      <p style="font-size:13px;margin:10px 0">Подпишись на ТГК автора и получи случайную награду от <b>$5,000 до $10,000</b>!</p>
+      <button class="btn btn-play" onclick="window.open('https://t.me/afgplaz','_blank');if(!state.tgDone){let r=Math.floor(5000+Math.random()*5001);state.money+=r;state.tgDone=true;save();alert('Начислено +$'+r);render();}else alert('Награда уже получена!')">📢 Перейти в ТГК @afgplaz</button>
+    </div>`;
+  } else if(currentTab === 'codes'){
+    v.innerHTML = `<div class="panel">
+      <h3>🔑 Промокоды PS6</h3>
+      <input id="codeIn" placeholder="введите код">
+      <button class="btn btn-buy" onclick="applyCode()">Активировать</button>
+    </div>`;
+  } else if(currentTab === 'settings'){
+    v.innerHTML = `<div class="panel">
+      <h3>⚙️ Настройки управления</h3>
+      <button class="opt-btn ${state.ctrl==='joy'?'sel':''}" onclick="state.ctrl='joy';save();render()">1. Сенсорный джойстик (Стик)</button>
+      <button class="opt-btn ${state.ctrl==='dpad'?'sel':''}" onclick="state.ctrl='dpad';save();render()">2. Стрелочки (▲ ▼ ◀ ▶)</button>
+      <button class="opt-btn ${state.ctrl==='auto'?'sel':''}" onclick="state.ctrl='auto';save();render()">3. Авто-ходьба прямо + Стрелочки (◀ ▶)</button>
+    </div>`;
+  } else if(currentTab === 'off'){
+    v.innerHTML = `<div class="panel" style="text-align:center">
+      <h3>⏻ Консоль в режиме покоя</h3>
+      <button class="btn btn-play" style="margin-top:14px" onclick="document.querySelector('[data-tab=home]').click()">Включить PS6 Beta</button>
+    </div>`;
+  }
+}
+
+function applyCode(){
+  let c = document.getElementById('codeIn').value.trim().toUpperCase();
+  if(c === 'DOLAR'){ state.money += 1000000000; alert('+$1,000,000,000 (1B$)!'); }
+  else if(c === 'BITOLAR'){ state.money = 0; alert('Баланс обнулён до $0!'); }
+  else if(c === 'RESET'){ localStorage.removeItem('ps6_v18'); location.reload(); return; }
+  else alert('Неверный код');
+  save();
+}
+
+let animId, activeGame = null, joy = {x:0, y:0}, player = {}, objs = [], gameWon = false;
+
+function mapTouchToApp(e, el){
+  const r = el.getBoundingClientRect();
+  const isPortrait = window.innerHeight > window.innerWidth;
+  if(isPortrait){
+    let nx = (e.clientY - r.top) / r.height;
+    let ny = 1 - (e.clientX - r.left) / r.width;
+    return { nx, ny };
+  }
+  return { nx: (e.clientX - r.left) / r.width, ny: (e.clientY - r.top) / r.height };
+}
+
+function setupControls(){
+  const box = document.getElementById('ctrlLeft');
+  joy = {x:0, y:0};
+  if(state.ctrl === 'joy'){
+    box.innerHTML = `<div class="joy-zone" id="joyZone"><div class="joy-stick" id="joyStick"></div></div>`;
+    const jz = document.getElementById('joyZone'), js = document.getElementById('joyStick');
+    const move = e => {
+      const {nx, ny} = mapTouchToApp(e, jz);
+      let dx = (nx - 0.5)*2.4, dy = (ny - 0.5)*2.4;
+      let len = Math.hypot(dx, dy); if(len > 1){ dx/=len; dy/=len; }
+      joy = {x:dx, y:dy};
+      js.style.transform = `translate(${dx*30}px, ${dy*30}px)`;
+    };
+    jz.onpointerdown = move;
+    jz.onpointermove = e => { if(e.buttons>0 || e.pointerType==='touch') move(e); };
+    jz.onpointerup = jz.onpointercancel = () => { joy={x:0,y:0}; js.style.transform='translate(0,0)'; };
+  } else if(state.ctrl === 'dpad'){
+    box.innerHTML = `<div class="dpad">
+      <div></div><button id="bU">▲</button><div></div>
+      <button id="bL">◀</button><div></div><button id="bR">▶</button>
+      <div></div><button id="bD">▼</button><div></div>
+    </div>`;
+    const bind = (id, vx, vy) => {
+      const el = document.getElementById(id);
+      el.onpointerdown = () => { joy.x = vx; joy.y = vy; };
+      el.onpointerup = el.onpointercancel = () => { joy.x = 0; joy.y = 0; };
+    };
+    bind('bU', 0, -1); bind('bD', 0, 1); bind('bL', -1, 0); bind('bR', 1, 0);
+  } else {
+    joy = {x:0, y:-1};
+    box.innerHTML = `<div class="lr-pad"><button id="bL">◀</button><button id="bR">▶</button></div>`;
+    const bL = document.getElementById('bL'), bR = document.getElementById('bR');
+    bL.onpointerdown = () => { joy.x = -1; joy.y = -1; };
+    bL.onpointerup = bL.onpointercancel = () => { joy.x = 0; joy.y = -1; };
+    bR.onpointerdown = () => { joy.x = 1; joy.y = -1; };
+    bR.onpointerup = bR.onpointercancel = () => { joy.x = 0; joy.y = -1; };
+  }
+}
+
+function launchGame(id){
+  activeGame = games[id];
+  const sp = document.getElementById('splash');
+  document.getElementById('spIcon').innerText = activeGame.icon;
+  document.getElementById('spTitle').innerText = activeGame.name;
+  document.getElementById('spGoal').innerText = activeGame.goal;
+  sp.style.display = 'flex';
+  setTimeout(()=>{ sp.style.display='none'; startGame(activeGame); }, 1400);
+}
+
+function stopGame(){
+  cancelAnimationFrame(animId);
+  document.getElementById('winModal').style.display = 'none';
+  document.getElementById('gameScreen').style.display = 'none';
+}
+
+function startGame(g){
+  const scr = document.getElementById('gameScreen');
+  scr.style.display = 'block';
+  document.getElementById('winModal').style.display = 'none';
+  document.getElementById('hudTitle').innerText = g.name;
+  setupControls();
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const app = document.getElementById('app');
+  canvas.width = app.clientWidth;
+  canvas.height = app.clientHeight;
+
+  gameWon = false;
+  player = { x:0, y:0, z:0, vy:0, grounded:true, score:0, maxScore:5, nitro:false, ram:0 };
+  objs = [];
+  updateGoalHUD();
+
+  const btnA = document.getElementById('btnA');
+  const btnB = document.getElementById('btnB');
+
+  if(g.mode === 'gta'){
+    btnA.innerText = 'НИТРО'; btnB.innerText = 'ТАРАН';
+    for(let i=0; i<5; i++){
+      objs.push({ x:(i%3 - 1)*3.2, z: 22 + i*18, passed:false, siren:i*10 });
+    }
+    btnA.onpointerdown = ()=>{ player.nitro = true; };
+    btnA.onpointerup = ()=>{ player.nitro = false; };
+    btnB.onpointerdown = ()=>{ player.ram = 15; };
+  } else if(g.mode === 'mc'){
+    btnA.innerText = 'ПРЫЖОК'; btnB.innerText = 'КОПАТЬ';
+    for(let i=0; i<5; i++){
+      objs.push({ x:(i-2)*2.6, y:0, z: 8 + (i%2)*5, active:true, isDia:true });
+    }
+    btnA.onpointerdown = ()=>{ if(player.grounded){ player.vy = 0.35; player.grounded = false; } };
+    btnB.onpointerdown = ()=>{
+      objs.forEach(o=>{
+        if(o.active && Math.hypot(o.x - player.x, o.z - player.z) < 3.2){
+          o.active = false; player.score++; updateGoalHUD();
+        }
+      });
+    };
+  } else if(g.mode === 'obby'){
+    btnA.innerText = 'ПРЫЖОК'; btnB.innerText = 'РЫВОК';
+    for(let i=0; i<5; i++){
+      objs.push({ x:(i%2===0?-2:2), z: 7 + i*7, visited:false });
+    }
+    btnA.onpointerdown = ()=>{ if(player.grounded){ player.vy = 0.38; player.grounded = false; } };
+    btnB.onpointerdown = ()=>{ player.z += 2.2; };
+  } else {
+    btnA.innerText = 'ПРЫЖОК'; btnB.innerText = 'ОГОНЬ';
+    for(let i=0; i<5; i++){
+      objs.push({ x:(i-2)*2.8, y:1.2, z: 10 + i*6, active:true });
+    }
+    btnA.onpointerdown = ()=>{ if(player.grounded){ player.vy = 0.36; player.grounded = false; } };
+    btnB.onpointerdown = ()=>{
+      objs.forEach(o=>{
+        if(o.active && Math.hypot(o.x - player.x, o.z - player.z) < 8){
+          o.active = false; player.score++; updateGoalHUD();
+        }
+      });
+    };
+  }
+
+  function project(x, y, z){
+    const dz = z - player.z + 5;
+    if(dz <= 0.6) return null;
+    const fov = canvas.height * 0.75;
+    const scale = fov / dz;
+    const sx = canvas.width/2 + (x - player.x*0.6) * scale;
+    const sy = canvas.height*0.58 - (y - player.y*0.4 - 1.8) * scale;
+    return { sx, sy, scale, dz };
+  }
+
+  function drawBox3D(x, y, z, w, h, d, cTop, cFront, cSide){
+    const p1 = project(x - w/2, y + h, z);
+    const p2 = project(x + w/2, y + h, z);
+    const p3 = project(x + w/2, y, z);
+    const p4 = project(x - w/2, y, z);
+    const b1 = project(x - w/2, y + h, z + d);
+    const b2 = project(x + w/2, y + h, z + d);
+    if(!p1 || !p3 || !b1 || !b2) return;
+
+    ctx.fillStyle = cTop;
+    ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.lineTo(b2.sx, b2.sy); ctx.lineTo(b1.sx, b1.sy); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = cFront;
+    ctx.fillRect(p1.sx, p1.sy, p2.sx - p1.sx, p4.sy - p1.sy);
+  }
+
+  function loop(){
+    if(gameWon) return;
+    animId = requestAnimationFrame(loop);
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    let moveZ = state.ctrl === 'auto' ? 1 : -joy.y;
+    let moveX = joy.x;
+
+    if(g.mode === 'gta'){
+      let grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#070b19'); grad.addColorStop(0.55, '#131c36'); grad.addColorStop(1, '#090d16');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = '#181b24';
+      ctx.beginPath(); ctx.moveTo(W*0.42, H*0.48); ctx.lineTo(W*0.58, H*0.48); ctx.lineTo(W*0.92, H); ctx.lineTo(W*0.08, H); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 2; ctx.stroke();
+
+      player.x = Math.max(-4.5, Math.min(4.5, player.x + moveX * 0.16));
+      let spd = (player.nitro ? 0.65 : 0.34) + Math.max(0, moveZ)*0.15;
+      player.z += spd;
+      if(player.ram > 0) player.ram--;
+
+      for(let s=0; s<12; s++){
+        let pz = Math.floor(player.z/4)*4 + s*4;
+        let p = project(0, 0, pz);
+        if(p){ ctx.fillStyle='#fff'; ctx.fillRect(p.sx - 2, p.sy, 4, Math.max(2, p.scale*0.4)); }
+      }
+
+      objs.sort((a,b)=>b.z-a.z).forEach(o=>{
+        o.siren++;
+        drawBox3D(o.x, 0, o.z, 1.7, 0.9, 2.6, '#ffffff', '#1e293b', '#0f172a');
+        let sp = project(o.x, 1.0, o.z + 1.2);
+        if(sp){
+          ctx.fillStyle = (Math.floor(o.siren/6)%2===0) ? '#ff1744' : '#2979ff';
+          ctx.fillRect(sp.sx - sp.scale*0.4, sp.sy, sp.scale*0.8, Math.max(4, sp.scale*0.25));
+        }
+        if(!o.passed && o.z < player.z){
+          o.passed = true; player.score++; updateGoalHUD();
+        }
+        if(!o.passed && Math.abs(o.z - player.z) < 2.2 && Math.abs(o.x - player.x) < 1.5){
+          if(player.ram > 0 || player.nitro){
+            o.passed = true; player.score++; updateGoalHUD();
+          } else {
+            player.z -= 4;
+          }
+        }
+      });
+
+      let carColor = player.ram > 0 ? '#00e676' : (player.nitro ? '#00e5ff' : '#ff1744');
+      drawBox3D(player.x, 0, player.z + 1.5, 1.8, 0.85, 2.5, carColor, '#b71c1c', '#7f0000');
+
+    } else if(g.mode === 'mc'){
+      ctx.fillStyle = '#6ec6ff'; ctx.fillRect(0, 0, W, H*0.55);
+      ctx.fillStyle = '#388e3c'; ctx.fillRect(0, H*0.55, W, H*0.45);
+
+      player.x = Math.max(-7, Math.min(7, player.x + moveX * 0.14));
+      player.z = Math.max(-2, Math.min(22, player.z + moveZ * 0.14));
+      player.vy -= 0.022; player.y += player.vy;
+      if(player.y <= 0){ player.y = 0; player.vy = 0; player.grounded = true; }
+
+      objs.forEach(o=>{
+        if(o.active) drawBox3D(o.x, 0, o.z, 1.3, 1.3, 1.3, '#80deea', '#00bcd4', '#00838f');
+      });
+      drawBox3D(player.x, player.y, player.z + 1, 0.9, 1.7, 0.9, '#00acc1', '#00838f', '#006064');
+
+    } else if(g.mode === 'obby'){
+      ctx.fillStyle = '#1a0500'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#ff3d00'; ctx.fillRect(0, H*0.62, W, H*0.38);
+
+      player.x = Math.max(-6, Math.min(6, player.x + moveX * 0.15));
+      player.z += moveZ * 0.16;
+      player.vy -= 0.022; player.y += player.vy;
+      if(player.y <= 0){ player.y = 0; player.vy = 0; player.grounded = true; }
+
+      objs.forEach(o=>{
+        drawBox3D(o.x, -0.3, o.z, 2.6, 0.4, 2.8, o.visited?'#00e676':'#00e5ff', '#0288d1', '#01579b');
+        if(!o.visited && Math.abs(player.z - o.z) < 2.2 && Math.abs(player.x - o.x) < 2.0){
+          o.visited = true; player.score++; updateGoalHUD();
+        }
+      });
+      drawBox3D(player.x, player.y, player.z + 1, 0.9, 1.5, 0.9, '#ffea00', '#fbc02d', '#f57f17');
+
+    } else {
+      ctx.fillStyle = '#091326'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#152238'; ctx.fillRect(0, H*0.58, W, H*0.42);
+
+      player.x = Math.max(-7, Math.min(7, player.x + moveX * 0.15));
+      player.z += moveZ * 0.16;
+      player.vy -= 0.022; player.y += player.vy;
+      if(player.y <= 0){ player.y = 0; player.vy = 0; player.grounded = true; }
+
+      objs.forEach(o=>{
+        if(o.active){
+          drawBox3D(o.x, o.y, o.z, 1.2, 1.2, 1.2, '#00e676', '#00c853', '#1b5e20');
+          if(Math.hypot(o.x - player.x, o.z - player.z) < 2.2){
+            o.active = false; player.score++; updateGoalHUD();
+          }
+        }
+      });
+      drawBox3D(player.x, player.y, player.z + 1, 1.0, 1.6, 1.0, '#ff1744', '#d50000', '#8e0000');
+    }
+  }
+  loop();
+}
+
+function updateGoalHUD(){
+  document.getElementById('hudGoal').innerText = `Цель: ${player.score} / ${player.maxScore}`;
+  if(player.score >= player.maxScore && !gameWon){
+    gameWon = true;
+    let reward = 5000;
+    state.money += reward; save();
+    document.getElementById('winReward').innerText = `Награда: +$${reward.toLocaleString()}`;
+    document.getElementById('winModal').style.display = 'flex';
+  }
+}
+
+render();
+</script>
+</body>
+</html>
